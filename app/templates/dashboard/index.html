@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h2 class="text-2xl font-bold text-slate-900">Selamat Datang, {{ current_user.name.split(' ')[0] }} 👋</h2>
+  <p class="text-sm text-gray-500 mt-1">Ringkasan keuangan bulan {{ current_month_name }}</p>
+</div>
+
+{% if not has_transactions %}
+<div class="bg-white border border-dashed border-gray-300 rounded-2xl p-10 text-center">
+  <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 flex items-center justify-center mb-4">
+    <i data-lucide="inbox" class="w-7 h-7 text-brand-600"></i>
+  </div>
+  <h3 class="font-semibold text-slate-900 mb-1">Belum ada transaksi</h3>
+  <p class="text-sm text-gray-500 mb-5">Mulai catat pemasukan dan pengeluaran kamu agar dashboard ini terisi data.</p>
+  <a href="{{ url_for('transactions.create') }}" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg">
+    <i data-lucide="plus" class="w-4 h-4"></i> Tambah Transaksi
+  </a>
+</div>
+{% endif %}
+
+<!-- Cash Flow Chart -->
+<div class="bg-white border border-gray-200 rounded-2xl p-5 mb-6">
+  <div class="flex items-center justify-between mb-4">
+    <h3 class="font-semibold text-slate-900">Cash Flow {{ current_month_name.split(' ')[1] }}</h3>
+    <div class="flex items-center gap-4 text-xs text-gray-500">
+      <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span>Pemasukan</span>
+      <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gray-300"></span>Pengeluaran</span>
+    </div>
+  </div>
+  <div class="h-72">
+    <canvas id="cashFlowChart"></canvas>
+  </div>
+</div>
+
+<!-- Stat cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white border border-gray-200 rounded-2xl p-5">
+    <p class="text-sm text-gray-500 mb-1">Pemasukan Bulan Ini</p>
+    <p class="text-2xl font-bold text-slate-900">{{ summary.income|rupiah }}</p>
+  </div>
+  <div class="bg-white border border-gray-200 rounded-2xl p-5">
+    <p class="text-sm text-gray-500 mb-1">Pengeluaran Bulan Ini</p>
+    <p class="text-2xl font-bold text-slate-900">{{ summary.expense|rupiah }}</p>
+  </div>
+  <div class="bg-white border border-gray-200 rounded-2xl p-5">
+    <p class="text-sm text-gray-500 mb-1">Saldo Bersih</p>
+    <p class="text-2xl font-bold {% if summary.balance >= 0 %}text-brand-700{% else %}text-red-600{% endif %}">{{ summary.balance|rupiah }}</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+  <!-- Budget summary -->
+  <div class="lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-5">
+    <h3 class="font-semibold text-slate-900 mb-4">Ringkasan Anggaran</h3>
+    <div class="space-y-3 text-sm">
+      <div class="flex justify-between"><span class="text-gray-500">Total Anggaran</span><span class="font-semibold">{{ total_budget|rupiah }}</span></div>
+      <div class="flex justify-between"><span class="text-gray-500">Sisa Anggaran</span><span class="font-semibold">{{ remaining_budget|rupiah }}</span></div>
+      <div>
+        <div class="flex justify-between mb-1.5"><span class="text-gray-500">Penggunaan Anggaran</span><span class="font-semibold">{{ "%.1f"|format(budget_usage_pct) }}%</span></div>
+        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div class="h-full {% if budget_usage_pct >= 100 %}bg-red-500{% elif budget_usage_pct >= 80 %}bg-amber-500{% else %}bg-brand-600{% endif %}" style="width: {{ [budget_usage_pct, 100]|min }}%"></div>
+        </div>
+      </div>
+    </div>
+    <a href="{{ url_for('budgets.index') }}" class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
+      Kelola Anggaran <i data-lucide="arrow-right" class="w-4 h-4"></i>
+    </a>
+  </div>
+
+  <!-- Category breakdown -->
+  <div class="lg:col-span-3 bg-white border border-gray-200 rounded-2xl p-5">
+    <h3 class="font-semibold text-slate-900 mb-4">Pengeluaran Berdasarkan Kategori</h3>
+    {% if category_breakdown %}
+    <div class="h-56">
+      <canvas id="categoryChart"></canvas>
+    </div>
+    {% else %}
+    <p class="text-sm text-gray-400 py-10 text-center">Belum ada data pengeluaran bulan ini.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Recent transactions -->
+<div class="bg-white border border-gray-200 rounded-2xl p-5 mt-6">
+  <div class="flex items-center justify-between mb-4">
+    <h3 class="font-semibold text-slate-900">Transaksi Terbaru</h3>
+    <a href="{{ url_for('transactions.index') }}" class="text-sm font-semibold text-brand-700 hover:underline">Lihat semua</a>
+  </div>
+  {% if recent_transactions %}
+  <div class="table-scroll">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-gray-400 border-b border-gray-100">
+          <th class="pb-2 font-medium">Deskripsi</th>
+          <th class="pb-2 font-medium">Kategori</th>
+          <th class="pb-2 font-medium">Tanggal</th>
+          <th class="pb-2 font-medium text-right">Nominal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in recent_transactions %}
+        <tr class="border-b border-gray-50 last:border-0">
+          <td class="py-3 font-medium text-slate-800">{{ t.description }}</td>
+          <td class="py-3 text-gray-500">{{ t.category.name if t.category else '-' }}</td>
+          <td class="py-3 text-gray-500">{{ t.transaction_date|tgl }}</td>
+          <td class="py-3 text-right font-semibold {% if t.type == 'income' %}text-brand-700{% else %}text-red-600{% endif %}">
+            {{ '+' if t.type == 'income' else '-' }}{{ t.amount|rupiah }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-sm text-gray-400 py-6 text-center">Belum ada transaksi.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const monthlyTrend = {{ monthly_trend|tojson }};
+  const categoryBreakdown = {{ category_breakdown|tojson }};
+  const monthLabels = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+  new Chart(document.getElementById('cashFlowChart'), {
+    type: 'bar',
+    data: {
+      labels: monthLabels,
+      datasets: [
+        { label: 'Pemasukan', data: monthlyTrend.map(m => m.income), backgroundColor: '#059669', borderRadius: 6 },
+        { label: 'Pengeluaran', data: monthlyTrend.map(m => m.expense), backgroundColor: '#e5e7eb', borderRadius: 6 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, grid: { color: '#f3f4f6' } }, x: { grid: { display: false } } }
+    }
+  });
+
+  {% if category_breakdown %}
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'doughnut',
+    data: {
+      labels: categoryBreakdown.map(c => c.category),
+      datasets: [{
+        data: categoryBreakdown.map(c => c.total),
+        backgroundColor: ['#059669','#10b981','#34d399','#6ee7b7','#a7f3d0','#f59e0b','#fbbf24','#fcd34d','#ef4444'],
+        borderWidth: 0,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } } }
+    }
+  });
+  {% endif %}
+</script>
+{% endblock %}

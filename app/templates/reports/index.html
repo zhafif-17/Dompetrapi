@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Laporan{% endblock %}
+{% block page_title %}Laporan Keuangan{% endblock %}
+
+{% block content %}
+<form method="GET" class="flex flex-wrap items-center gap-2 mb-5">
+  {% for key, label in [('today','Hari Ini'), ('week','Minggu Ini'), ('month','Bulan Ini'), ('year','Tahun Ini')] %}
+  <a href="{{ url_for('reports.index', period=key) }}"
+     class="px-3.5 py-2 rounded-lg text-sm font-medium border {% if period == key %}bg-slate-900 text-white border-slate-900{% else %}border-gray-300 text-slate-600{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+  <input type="date" name="start_date" class="px-3 py-2 rounded-lg border border-gray-300 text-sm">
+  <input type="date" name="end_date" class="px-3 py-2 rounded-lg border border-gray-300 text-sm">
+  <input type="hidden" name="period" value="custom">
+  <button type="submit" class="px-3.5 py-2 rounded-lg text-sm font-medium border border-gray-300 text-slate-600">Rentang Khusus</button>
+</form>
+
+<p class="text-xs text-gray-400 mb-5">Periode: {{ start|tgl }} &mdash; {{ end|tgl }}</p>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white border border-gray-200 rounded-2xl p-5">
+    <p class="text-sm text-gray-500 mb-1">Total Pemasukan</p>
+    <p class="text-2xl font-bold text-slate-900">{{ summary.income|rupiah }}</p>
+  </div>
+  <div class="bg-white border border-gray-200 rounded-2xl p-5">
+    <p class="text-sm text-gray-500 mb-1">Total Pengeluaran</p>
+    <p class="text-2xl font-bold text-slate-900">{{ summary.expense|rupiah }}</p>
+  </div>
+  <div class="bg-white border border-gray-200 rounded-2xl p-5">
+    <p class="text-sm text-gray-500 mb-1">Saldo Bersih</p>
+    <p class="text-2xl font-bold {% if summary.balance >= 0 %}text-brand-700{% else %}text-red-600{% endif %}">{{ summary.balance|rupiah }}</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+  <div class="bg-white border border-gray-200 rounded-2xl p-5">
+    <h3 class="font-semibold text-slate-900 mb-4">Tren Bulanan {{ end.year }}</h3>
+    <div class="h-64"><canvas id="trendChart"></canvas></div>
+  </div>
+  <div class="bg-white border border-gray-200 rounded-2xl p-5">
+    <h3 class="font-semibold text-slate-900 mb-4">Statistik Kategori Pengeluaran</h3>
+    {% if expense_breakdown %}
+    <div class="space-y-2.5">
+      {% for item in expense_breakdown %}
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-gray-600">{{ item.category }}</span>
+        <span class="font-semibold text-slate-800">{{ item.total|rupiah }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-gray-400 py-8 text-center">Belum ada data.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-100"><h3 class="font-semibold text-slate-900">Riwayat Transaksi</h3></div>
+  <div class="table-scroll">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50">
+        <tr class="text-left text-gray-500">
+          <th class="px-4 py-3 font-medium">Deskripsi</th>
+          <th class="px-4 py-3 font-medium">Jenis</th>
+          <th class="px-4 py-3 font-medium">Tanggal</th>
+          <th class="px-4 py-3 font-medium text-right">Nominal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in transactions %}
+        <tr class="border-t border-gray-100">
+          <td class="px-4 py-3 font-medium text-slate-800">{{ t.description }}</td>
+          <td class="px-4 py-3 text-gray-500">{{ 'Pemasukan' if t.type == 'income' else 'Pengeluaran' }}</td>
+          <td class="px-4 py-3 text-gray-500">{{ t.transaction_date|tgl }}</td>
+          <td class="px-4 py-3 text-right font-semibold {% if t.type == 'income' %}text-brand-700{% else %}text-red-600{% endif %}">{{ t.amount|rupiah }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="px-4 py-6 text-center text-gray-400">Tidak ada transaksi pada periode ini.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const trend = {{ monthly_trend|tojson }};
+  const labels = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        { label: 'Pemasukan', data: trend.map(m => m.income), borderColor: '#059669', backgroundColor: '#05966922', tension: .3, fill: true },
+        { label: 'Pengeluaran', data: trend.map(m => m.expense), borderColor: '#ef4444', backgroundColor: '#ef444422', tension: .3, fill: true },
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+  });
+</script>
+{% endblock %}

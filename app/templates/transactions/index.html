@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Transaksi{% endblock %}
+{% block page_title %}Transaksi{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-5">
+  <div>
+    <h2 class="text-xl font-bold text-slate-900">Daftar Transaksi</h2>
+    <p class="text-sm text-gray-500">Kelola pemasukan dan pengeluaran kamu</p>
+  </div>
+  <a href="{{ url_for('transactions.create') }}" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg">
+    <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+  </a>
+</div>
+
+<!-- Filter & Sort -->
+<form method="GET" class="bg-white border border-gray-200 rounded-2xl p-4 mb-5 grid grid-cols-2 md:grid-cols-7 gap-3">
+  <select name="type" class="col-span-1 min-w-0 w-full px-3 py-2 rounded-lg border border-gray-300 text-sm">
+    <option value="">Semua Jenis</option>
+    <option value="income" {% if type_filter == 'income' %}selected{% endif %}>Pemasukan</option>
+    <option value="expense" {% if type_filter == 'expense' %}selected{% endif %}>Pengeluaran</option>
+  </select>
+  <select name="category_id" class="col-span-1 min-w-0 w-full px-3 py-2 rounded-lg border border-gray-300 text-sm">
+    <option value="">Semua Kategori</option>
+    {% for c in categories %}
+    <option value="{{ c.id }}" {% if category_filter == c.id %}selected{% endif %}>{{ c.name }}</option>
+    {% endfor %}
+  </select>
+  <input type="date" name="start_date" value="{{ start_date }}" class="col-span-1 min-w-0 w-full px-3 py-2 rounded-lg border border-gray-300 text-sm">
+  <input type="date" name="end_date" value="{{ end_date }}" class="col-span-1 min-w-0 w-full px-3 py-2 rounded-lg border border-gray-300 text-sm">
+  <select name="algorithm" class="col-span-1 min-w-0 w-full px-3 py-2 rounded-lg border border-gray-300 text-sm">
+    <option value="merge" {% if algorithm == 'merge' %}selected{% endif %}>Merge Sort</option>
+    <option value="insertion" {% if algorithm == 'insertion' %}selected{% endif %}>Insertion Sort</option>
+  </select>
+  <select name="sort_by" class="col-span-1 min-w-0 w-full px-3 py-2 rounded-lg border border-gray-300 text-sm">
+    <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Tanggal</option>
+    <option value="amount" {% if sort_by == 'amount' %}selected{% endif %}>Nominal</option>
+  </select>
+  <select name="order" class="col-span-1 min-w-0 w-full px-3 py-2 rounded-lg border border-gray-300 text-sm">
+    <option value="desc" {% if order == 'desc' %}selected{% endif %}>Desc</option>
+    <option value="asc" {% if order == 'asc' %}selected{% endif %}>Asc</option>
+  </select>
+  <div class="col-span-2 md:col-span-7 flex gap-2">
+    <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-lg">Terapkan</button>
+    <a href="{{ url_for('transactions.index') }}" class="text-sm font-semibold text-gray-500 px-4 py-2">Reset</a>
+  </div>
+</form>
+
+{% if transactions %}
+<div class="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+  <div class="table-scroll">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50">
+        <tr class="text-left text-gray-500">
+          <th class="px-4 py-3 font-medium">Deskripsi</th>
+          <th class="px-4 py-3 font-medium">Kategori</th>
+          <th class="px-4 py-3 font-medium">Jenis</th>
+          <th class="px-4 py-3 font-medium">Tanggal</th>
+          <th class="px-4 py-3 font-medium text-right">Nominal</th>
+          <th class="px-4 py-3 font-medium text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in transactions %}
+        <tr class="border-t border-gray-100 hover:bg-gray-50">
+          <td class="px-4 py-3 font-medium text-slate-800">{{ t.description }}</td>
+          <td class="px-4 py-3 text-gray-500">{{ t.category.name if t.category else '-' }}</td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-1 rounded-full text-xs font-semibold {% if t.type == 'income' %}bg-brand-50 text-brand-700{% else %}bg-red-50 text-red-600{% endif %}">
+              {{ 'Pemasukan' if t.type == 'income' else 'Pengeluaran' }}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-gray-500">{{ t.transaction_date|tgl }}</td>
+          <td class="px-4 py-3 text-right font-semibold {% if t.type == 'income' %}text-brand-700{% else %}text-red-600{% endif %}">
+            {{ t.amount|rupiah }}
+          </td>
+          <td class="px-4 py-3">
+            <div class="flex justify-end gap-2">
+              <a href="{{ url_for('transactions.edit', transaction_id=t.id) }}" class="text-gray-400 hover:text-brand-600" title="Edit">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </a>
+              <form method="POST" action="{{ url_for('transactions.delete', transaction_id=t.id) }}" onsubmit="return confirm('Hapus transaksi ini?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="text-gray-400 hover:text-red-500" title="Hapus">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="bg-white border border-dashed border-gray-300 rounded-2xl p-10 text-center">
+  <p class="text-sm text-gray-500">Tidak ada transaksi yang cocok dengan filter ini.</p>
+</div>
+{% endif %}
+{% endblock %}

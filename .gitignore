@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+venv/
+env/
+.env
+instance/
+*.sqlite3
+.pytest_cache/
+.DS_Store
+
+# Python environments
+.venv/
+
+# Environment variables / secrets
+.env.*
+!.env.example
+
+# Logs and test coverage
+*.log
+.coverage
+htmlcov/
+
+# Editor settings (opsional)
+.vscode/

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Pencarian{% endblock %}
+{% block page_title %}Demonstrasi Algoritma Searching{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="bg-white border border-gray-200 rounded-2xl p-5 h-fit">
+    <h3 class="font-semibold text-slate-900 mb-4">Jalankan Pencarian</h3>
+    <form method="POST" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1.5">Algoritma</label>
+        <select name="algorithm" id="algo-select" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm">
+          <option value="linear" {% if result and result.algorithm == 'linear' %}selected{% endif %}>Linear Search</option>
+          <option value="binary" {% if result and result.algorithm == 'binary' %}selected{% endif %}>Binary Search (by ID)</option>
+        </select>
+      </div>
+      <div id="field-group">
+        <label class="block text-sm font-medium text-slate-700 mb-1.5">Cari Berdasarkan</label>
+        <select name="field" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm">
+          <option value="description" {% if result and result.field == 'description' %}selected{% endif %}>Deskripsi Transaksi</option>
+          <option value="category" {% if result and result.field == 'category' %}selected{% endif %}>Nama Kategori</option>
+          <option value="type" {% if result and result.field == 'type' %}selected{% endif %}>Jenis Transaksi</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1.5">Kata Kunci</label>
+        <input type="text" name="keyword" required value="{{ result.keyword if result else '' }}"
+               class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm" placeholder="Contoh: makan / 5">
+        <p class="text-xs text-gray-400 mt-1">Untuk Binary Search, masukkan ID transaksi (angka).</p>
+      </div>
+      <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm py-2.5 rounded-lg">Cari</button>
+    </form>
+
+    <div class="bg-gray-50 rounded-xl p-4 text-xs text-gray-600 space-y-1 mt-5">
+      <p><b>Linear Search:</b> memeriksa setiap elemen satu per satu. Best O(1), Average O(n), Worst O(n).</p>
+      <p><b>Binary Search:</b> data diurutkan dahulu (Merge Sort), lalu ruang pencarian dibagi dua tiap langkah. Best O(1), Average/Worst O(log n).</p>
+    </div>
+  </div>
+
+  <div class="lg:col-span-2">
+    {% if result is not none %}
+    <div class="bg-white border border-gray-200 rounded-2xl p-5 mb-4">
+      <div class="flex flex-wrap items-center gap-3 mb-1">
+        <span class="px-2.5 py-1 rounded-full text-xs font-semibold {% if result.found %}bg-brand-50 text-brand-700{% else %}bg-red-50 text-red-600{% endif %}">
+          {{ 'Ditemukan' if result.found else 'Tidak Ditemukan' }}
+        </span>
+        <span class="text-xs text-gray-500">Algoritma: <b>{{ 'Linear Search' if result.algorithm == 'linear' else 'Binary Search' }}</b></span>
+        <span class="text-xs text-gray-500">Jumlah perbandingan: <b>{{ result.comparisons }}</b></span>
+      </div>
+      <p class="text-xs text-gray-400">Kata kunci: "{{ result.keyword }}"</p>
+    </div>
+
+    {% if result.results %}
+    <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+      <div class="table-scroll">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50">
+            <tr class="text-left text-gray-500">
+              <th class="px-4 py-3 font-medium">ID</th>
+              <th class="px-4 py-3 font-medium">Deskripsi</th>
+              <th class="px-4 py-3 font-medium">Kategori</th>
+              <th class="px-4 py-3 font-medium">Tanggal</th>
+              <th class="px-4 py-3 font-medium text-right">Nominal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in result.results %}
+            <tr class="border-t border-gray-100">
+              <td class="px-4 py-3 font-mono text-gray-500">#{{ t.id }}</td>
+              <td class="px-4 py-3 font-medium text-slate-800">{{ t.description }}</td>
+              <td class="px-4 py-3 text-gray-500">{{ t.category.name if t.category else '-' }}</td>
+              <td class="px-4 py-3 text-gray-500">{{ t.transaction_date|tgl }}</td>
+              <td class="px-4 py-3 text-right font-semibold">{{ t.amount|rupiah }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="bg-white border border-dashed border-gray-300 rounded-2xl p-10 text-center text-sm text-gray-500">
+      Tidak ada transaksi yang cocok dengan kata kunci tersebut.
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="bg-white border border-dashed border-gray-300 rounded-2xl p-10 text-center text-sm text-gray-500">
+      Isi form di samping untuk menjalankan pencarian.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Sembunyikan pilihan field ketika Binary Search dipilih (karena selalu berdasarkan ID)
+  const algoSelect = document.getElementById('algo-select');
+  const fieldGroup = document.getElementById('field-group');
+  function toggleField() {
+    fieldGroup.style.display = algoSelect.value === 'binary' ? 'none' : 'block';
+  }
+  algoSelect.addEventListener('change', toggleField);
+  toggleField();
+</script>
+{% endblock %}

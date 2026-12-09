@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Demonstrasi Struktur Data{% endblock %}
+{% block page_title %}Demonstrasi Struktur Data & Algoritma{% endblock %}
+
+{% block content %}
+<p class="text-sm text-gray-500 mb-6">Halaman ini menampilkan implementasi struktur data secara langsung menggunakan data transaksi, anggaran, dan antrean milik akun kamu.</p>
+
+<!-- Doubly Linked List -->
+<section class="bg-white border border-gray-200 rounded-2xl p-5 mb-6">
+  <div class="flex items-start justify-between flex-wrap gap-2 mb-4">
+    <div>
+      <h3 class="font-semibold text-slate-900">1. Doubly Linked List</h3>
+      <p class="text-sm text-gray-500 max-w-2xl mt-1">Merepresentasikan riwayat transaksi di memori dengan pointer <code>prev</code> &amp; <code>next</code>, memungkinkan traversal maju dan mundur tanpa Python list bawaan.</p>
+    </div>
+    <span class="text-xs font-semibold bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full">Ukuran: {{ dll_size }} node</span>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+    <div class="border border-gray-100 rounded-xl p-3">
+      <p class="text-xs font-semibold text-gray-400 uppercase mb-2">Forward Traversal (Head &rarr; Tail)</p>
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        {% for t in forward[:10] %}
+        <div class="min-w-[130px] border border-gray-200 rounded-lg px-3 py-2 text-xs">
+          <p class="font-semibold text-slate-800 truncate">{{ t.description }}</p>
+          <p class="text-gray-400">{{ t.transaction_date|tgl }}</p>
+        </div>
+        {% else %}<p class="text-xs text-gray-400">Belum ada transaksi.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="border border-gray-100 rounded-xl p-3">
+      <p class="text-xs font-semibold text-gray-400 uppercase mb-2">Backward Traversal (Tail &rarr; Head)</p>
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        {% for t in backward[:10] %}
+        <div class="min-w-[130px] border border-gray-200 rounded-lg px-3 py-2 text-xs">
+          <p class="font-semibold text-slate-800 truncate">{{ t.description }}</p>
+          <p class="text-gray-400">{{ t.transaction_date|tgl }}</p>
+        </div>
+        {% else %}<p class="text-xs text-gray-400">Belum ada transaksi.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-gray-50 rounded-xl p-4 text-xs text-gray-600 space-y-1">
+    <p><b>Operasi:</b> Append, Insert, Delete, Find, Forward/Backward Traversal, Is Empty.</p>
+    <p><b>Penerapan:</b> Dibangun ulang dari tabel <code>transactions</code> di MySQL setiap kali halaman ini / dashboard diakses.</p>
+    <p><b>Kompleksitas:</b> Append O(1); Insert/Delete/Find/Traversal O(n).</p>
+  </div>
+</section>
+
+<!-- Hash Table -->
+<section class="bg-white border border-gray-200 rounded-2xl p-5 mb-6">
+  <div class="flex items-start justify-between flex-wrap gap-2 mb-4">
+    <div>
+      <h3 class="font-semibold text-slate-900">2. Hash Table (Separate Chaining)</h3>
+      <p class="text-sm text-gray-500 max-w-2xl mt-1">Menyimpan anggaran bulan berjalan dengan key = ID kategori, sehingga pencarian anggaran per kategori dilakukan dalam O(1) rata-rata.</p>
+    </div>
+    <span class="text-xs font-semibold bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full">{{ hash_table_size }} entri</span>
+  </div>
+
+  <div class="table-scroll">
+    <table class="w-full text-xs">
+      <thead>
+        <tr class="text-left text-gray-400 border-b border-gray-100">
+          <th class="py-2 pr-3 font-medium">Bucket #</th>
+          <th class="py-2 pr-3 font-medium">Isi Chain (Collision)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for bucket in bucket_snapshot %}
+        {% if bucket.chain %}
+        <tr class="border-b border-gray-50">
+          <td class="py-2 pr-3 font-mono text-gray-500">{{ bucket.index }}</td>
+          <td class="py-2 pr-3">
+            {% for key, value in bucket.chain %}
+            <span class="inline-block bg-brand-50 text-brand-700 rounded px-2 py-1 mr-1 mb-1">
+              key={{ key }} &rarr; {{ value.category_name }} ({{ value.percentage|round(1) }}% terpakai)
+            </span>
+            {% endfor %}
+            {% if bucket.chain|length > 1 %}<span class="text-amber-600 font-semibold">(collision, ditangani chaining)</span>{% endif %}
+          </td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bg-gray-50 rounded-xl p-4 text-xs text-gray-600 space-y-1 mt-4">
+    <p><b>Operasi:</b> Hash Function (hash(key) % kapasitas), Insert, Get, Update, Delete, Separate Chaining.</p>
+    <p><b>Penerapan:</b> Dipakai di halaman Anggaran untuk mencocokkan anggaran vs pengeluaran per kategori.</p>
+    <p><b>Kompleksitas:</b> Rata-rata O(1); Worst case (banyak collision) O(n).</p>
+  </div>
+</section>
+
+<!-- Queue -->
+<section class="bg-white border border-gray-200 rounded-2xl p-5">
+  <div class="flex items-start justify-between flex-wrap gap-2 mb-4">
+    <div>
+      <h3 class="font-semibold text-slate-900">3. Queue (FIFO)</h3>
+      <p class="text-sm text-gray-500 max-w-2xl mt-1">Mengelola transaksi terjadwal: transaksi pertama yang di-<i>enqueue</i> adalah transaksi pertama yang di-<i>dequeue</i> (diproses).</p>
+    </div>
+    <span class="text-xs font-semibold bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full">{{ queue_size }} dalam antrean</span>
+  </div>
+
+  <div class="flex items-center gap-2 overflow-x-auto pb-2">
+    {% for s in queue_list %}
+    <div class="min-w-[140px] border rounded-lg px-3 py-2 text-xs {% if loop.first %}border-brand-500 bg-brand-50{% else %}border-gray-200{% endif %}">
+      {% if loop.first %}<p class="text-[10px] font-bold text-brand-700 uppercase">FRONT</p>{% endif %}
+      <p class="font-semibold text-slate-800 truncate">{{ s.description }}</p>
+      <p class="text-gray-400">{{ s.amount|rupiah }}</p>
+    </div>
+    {% if not loop.last %}<i data-lucide="arrow-right" class="w-4 h-4 text-gray-300 flex-shrink-0"></i>{% endif %}
+    {% else %}
+    <p class="text-xs text-gray-400">Antrean kosong.</p>
+    {% endfor %}
+  </div>
+
+  <div class="bg-gray-50 rounded-xl p-4 text-xs text-gray-600 space-y-1 mt-4">
+    <p><b>Operasi:</b> Enqueue, Dequeue, Peek/Front, Is Empty, Size.</p>
+    <p><b>Penerapan:</b> Halaman Transaksi Terjadwal &mdash; tombol "Proses Berikutnya" memanggil Dequeue.</p>
+    <p><b>Kompleksitas:</b> Semua operasi O(1).</p>
+  </div>
+</section>
+{% endblock %}
