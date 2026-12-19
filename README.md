@@ -9,10 +9,6 @@ Dibangun dengan **Flask + MySQL** untuk memenuhi project UAS mata kuliah
 Struktur Data, dengan implementasi manual Doubly Linked List, Hash Table,
 Queue, Linear/Binary Search, dan Merge/Insertion Sort.
 
-Status: **sudah diverifikasi berjalan end-to-end** (registrasi, login, CRUD
-transaksi, anggaran, antrean transaksi terjadwal, pencarian, dan pengurutan)
-terhadap MySQL 8 yang sesungguhnya pada saat project ini dibuat.
-
 ---
 
 ## 1. Teknologi
@@ -121,12 +117,3 @@ dengan data di database.
 Tidak ada akun bawaan (sesuai praktik keamanan yang baik). Buat akun sendiri
 lewat halaman **Daftar** — 9 kategori pengeluaran dan 7 kategori pemasukan
 default akan otomatis tersedia untuk akun tersebut.
-
-## 7. Catatan Pengembangan Lanjutan
-
-Scope aplikasi ini sudah mencakup seluruh modul wajib di spesifikasi (auth,
-dashboard, transaksi, kategori, anggaran, transaksi terjadwal, laporan,
-halaman demonstrasi struktur data). Jika untuk keperluan presentasi UAS kamu
-ingin menambah: export laporan ke PDF/Excel, notifikasi email, atau halaman
-pengaturan profil — struktur service-layer yang modular membuat ini mudah
-ditambahkan tanpa mengubah fondasi yang ada.
